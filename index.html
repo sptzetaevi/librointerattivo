@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Materiali condivisi — Libro interattivo</title>
+  <style>
+    :root{
+      --bg:#0b0f17;
+      --panel:#11182a;
+      --panel2:#0f1524;
+      --text:#e9eefc;
+      --muted:#aeb9d6;
+      --line:rgba(255,255,255,.10);
+      --shadow: 0 18px 60px rgba(0,0,0,.45);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+      background: radial-gradient(1200px 800px at 70% 10%, rgba(96,165,250,.18), transparent 60%),
+                  radial-gradient(900px 700px at 15% 30%, rgba(167,139,250,.16), transparent 60%),
+                  var(--bg);
+      color:var(--text);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Layout */
+    .wrap{
+      min-height:100%;
+      display:flex;
+      flex-direction:column;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+               max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      gap:12px;
+    }
+    header{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      padding:12px 12px;
+      border:1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+    .title{
+      display:flex; flex-direction:column; gap:6px;
+      min-width:0;
+    }
+    h1{
+      font-size: clamp(18px, 2.5vw, 24px);
+      margin:0;
+      letter-spacing:.2px;
+      line-height:1.15;
+    }
+    .sub{
+      margin:0;
+      color:var(--muted);
+      font-size: 13px;
+      line-height:1.35;
+    }
+
+    .tools{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+    .btn{
+      appearance:none;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.06);
+      color:var(--text);
+      border-radius: 14px;
+      padding:10px 12px;
+      font-size:14px;
+      font-weight:600;
+      cursor:pointer;
+      transition: transform .06s ease, background .2s ease, border-color .2s ease;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active{ transform: scale(.98); }
+    .btn:hover{ background: rgba(255,255,255,.09); }
+    .btn[disabled]{opacity:.5; cursor:not-allowed}
+    .file{
+      position:relative;
+      overflow:hidden;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+    }
+    .file input{
+      position:absolute; inset:0;
+      opacity:0;
+      cursor:pointer;
+    }
+
+    main{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+
+    /* Flipbook */
+    .book-shell{
+      flex:1;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: 6px;
+    }
+
+    .book{
+      width:min(980px, 100%);
+      height: min(72vh, 720px);
+      max-height: 760px;
+      position:relative;
+      perspective: 1400px;
+      border-radius: var(--radius);
+    }
+
+    .page-stack{
+      position:absolute; inset:0;
+      border-radius: var(--radius);
+    }
+
+    .page{
+      position:absolute; inset:0;
+      border-radius: var(--radius);
+      border:1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+      transition: transform 560ms cubic-bezier(.2,.9,.2,1), opacity 200ms ease;
+      display:flex;
+      flex-direction:column;
+    }
+
+    /* “Carta” con lieve ombra interna */
+    .page::before{
+      content:"";
+      position:absolute; inset:0;
+      pointer-events:none;
+      background:
+        linear-gradient(90deg, rgba(0,0,0,.35), transparent 18%, transparent 82%, rgba(0,0,0,.25)),
+        radial-gradient(900px 500px at 30% 20%, rgba(255,255,255,.08), transparent 55%);
+      mix-blend-mode: normal;
+      opacity:.85;
+    }
+
+    .page-inner{
+      position:relative;
+      z-index:1;
+      display:flex;
+      flex-direction:column;
+      height:100%;
+      padding: 14px;
+      gap: 12px;
+    }
+
+    .page-head{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+    }
+    .meta{
+      min-width:0;
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      width:fit-content;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background: rgba(0,0,0,.15);
+      color:var(--muted);
+      font-size:12px;
+      font-weight:700;
+      letter-spacing:.3px;
+      text-transform:uppercase;
+    }
+    .doc-title{
+      margin:0;
+      font-size: clamp(16px, 2.2vw, 22px);
+      line-height:1.15;
+      word-break: break-word;
+    }
+    .doc-desc{
+      margin:0;
+      color:var(--muted);
+      font-size: 13px;
+      line-height:1.35;
+    }
+
+    .open{
+      white-space:nowrap;
+    }
+
+    .viewer{
+      flex:1;
+      border-radius: 14px;
+      border:1px solid var(--line);
+      background: rgba(0,0,0,.18);
+      overflow:hidden;
+      display:flex;
+      align-items:stretch;
+      justify-content:center;
+      position:relative;
+    }
+
+    .viewer iframe{
+      width:100%;
+      height:100%;
+      border:0;
+      background: transparent;
+    }
+
+    .fallback{
+      padding:14px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      justify-content:center;
+      align-items:flex-start;
+      color:var(--muted);
+    }
+    .fallback strong{ color: var(--text); }
+
+    /* Page states */
+    .page.is-behind{ opacity:.0; pointer-events:none; transform: rotateY(-18deg) translateX(-18px) scale(.99); }
+    .page.is-current{ opacity:1; pointer-events:auto; transform: rotateY(0deg) translateX(0) scale(1); }
+    .page.is-next{ opacity:.0; pointer-events:none; transform: rotateY(18deg) translateX(18px) scale(.99); }
+
+    /* Footer controls */
+    .nav{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding: 10px 12px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+    .hint{
+      color:var(--muted);
+      font-size: 13px;
+      line-height:1.3;
+      margin:0;
+      min-width:0;
+    }
+    .dots{
+      display:flex;
+      align-items:center;
+      gap:6px;
+      flex-wrap:wrap;
+      justify-content:center;
+      max-width: 44%;
+    }
+    .dot{
+      width:9px; height:9px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.08);
+      cursor:pointer;
+    }
+    .dot[aria-current="true"]{
+      background: rgba(96,165,250,.85);
+      border-color: rgba(96,165,250,.95);
+    }
+
+    /* Mobile tweaks */
+    @media (max-width: 560px){
+      header{flex-direction:column; align-items:stretch}
+      .tools{justify-content:flex-start}
+      .book{ height: min(74vh, 640px); }
+      .dots{ max-width: 100%; }
+      .hint{ display:none; }
+      .btn{ padding:12px 14px; border-radius: 16px; }
+      .page-inner{ padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>Materiali condivisi</h1>
+        <p class="sub">
+          Sfoglia i documenti come un piccolo libro. Su smartphone puoi anche <strong>scorrere a sinistra/destra</strong>.
+          <br/>Per aggiungere materiali: modifica la lista <code>materials</code> nel file (oppure carica file con “Aggiungi file”).
+        </p>
+      </div>
+
+      <div class="tools">
+        <button class="btn" id="prevBtn" type="button" aria-label="Pagina precedente">◀︎</button>
+        <button class="btn" id="nextBtn" type="button" aria-label="Pagina successiva">▶︎</button>
+
+        <label class="btn file" title="Aggiunge file (PDF/DOCX) per questa sessione">
+          ➕ Aggiungi file
+          <input id="fileInput" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple />
+        </label>
+      </div>
+    </header>
+
+    <main>
+      <section class="book-shell" aria-label="Flipbook dei materiali">
+        <div class="book" id="book" role="group" aria-roledescription="Libro interattivo">
+          <div class="page-stack" id="pageStack"></div>
+        </div>
+      </section>
+
+      <nav class="nav" aria-label="Navigazione pagine">
+        <p class="hint" id="hint">Suggerimento: swipe su mobile • frecce tastiera su PC</p>
+        <div class="dots" id="dots" aria-label="Pagine"></div>
+        <p class="hint" id="counter">—</p>
+      </nav>
+    </main>
+  </div>
+
+  <script>
+    /**
+     * ✅ QUI INSERISCI I TUOI MATERIALI
+     * - type: "pdf" | "docx" | "link"
+     * - url: link pubblico (se pubblichi la pagina online) oppure relativo (es. "files/documento.pdf")
+     * - Per DOC/DOCX: per visualizzare “dentro pagina” serve spesso convertirli in PDF.
+     *   In alternativa, qui li lasci come download (o usi un viewer online se hai URL pubblico).
+     */
+    const materials = [
+      {
+        title: "Esempio PDF — Inserisci qui il tuo",
+        type: "pdf",
+        url: "files/esempio.pdf",
+        description: "Metti il file nella cartella “files/” e aggiorna il nome qui."
+      },
+      {
+        title: "Esempio Word (download)",
+        type: "docx",
+        url: "files/esempio.docx",
+        description: "Consiglio: converti in PDF per una lettura più “sfogliabile” dentro pagina."
+      },
+      {
+        title: "Link esterno (facoltativo)",
+        type: "link",
+        url: "https://example.com",
+        description: "Puoi usare anche link a cartelle drive pubbliche o pagine web."
+      }
+    ];
+
+    // Stato
+    let items = [...materials];
+    let currentIndex = 0;
+
+    const pageStack = document.getElementById("pageStack");
+    const dotsEl = document.getElementById("dots");
+    const counterEl = document.getElementById("counter");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const fileInput = document.getElementById("fileInput");
+    const book = document.getElementById("book");
+
+    function escapeHtml(s){
+      return String(s).replace(/[&<>"']/g, m => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+      }[m]));
+    }
+
+    function fileTypeBadge(type){
+      if(type === "pdf") return "PDF";
+      if(type === "docx") return "WORD";
+      return "LINK";
+    }
+
+    function render(){
+      pageStack.innerHTML = "";
+      dotsEl.innerHTML = "";
+
+      if(items.length === 0){
+        pageStack.innerHTML = `
+          <div class="page is-current">
+            <div class="page-inner">
+              <div class="page-head">
+                <div class="meta">
+                  <span class="badge">VUOTO</span>
+                  <h2 class="doc-title">Nessun materiale inserito</h2>
+                  <p class="doc-desc">Usa “Aggiungi file” oppure modifica la lista <code>materials</code> nel codice.</p>
+                </div>
+              </div>
+              <div class="viewer">
+                <div class="fallback">
+                  <strong>Tip:</strong>
+                  <div>Per un effetto “libro”, i PDF funzionano meglio dei DOCX.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        counterEl.textContent = "0 / 0";
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        return;
+      }
+
+      // Dots
+      items.forEach((_, i) => {
+        const dot = document.createElement("button");
+        dot.className = "dot";
+        dot.type = "button";
+        dot.setAttribute("aria-label", `Vai alla pagina ${i+1}`);
+        dot.setAttribute("aria-current", String(i === currentIndex));
+        dot.addEventListener("click", () => goTo(i));
+        dotsEl.appendChild(dot);
+      });
+
+      // Pages: render only prev/current/next for performance
+      const indexesToRender = [currentIndex - 1, currentIndex, currentIndex + 1].filter(i => i >= 0 && i < items.length);
+
+      indexesToRender.forEach(i => {
+        const item = items[i];
+        const page = document.createElement("article");
+        page.className = "page " + (i < currentIndex ? "is-behind" : i === currentIndex ? "is-current" : "is-next");
+        page.setAttribute("aria-label", `Pagina ${i+1}: ${item.title}`);
+
+        const title = escapeHtml(item.title ?? `Materiale ${i+1}`);
+        const desc = escapeHtml(item.description ?? "");
+        const badge = fileTypeBadge(item.type);
+
+        // Viewer content
+        let viewerHtml = "";
+        if(item.type === "pdf"){
+          // PDF embedded (works well if hosted)
+          viewerHtml = `<iframe title="${title}" src="${escapeHtml(item.url)}#view=FitH"></iframe>`;
+        } else if(item.type === "docx"){
+          // DOCX: embed is not reliable offline -> fallback download/open
+          viewerHtml = `
+            <div class="fallback">
+              <strong>Documento Word</strong>
+              <div>Anteprima integrata non sempre disponibile nel browser.</div>
+              <div>Usa “Apri” per scaricare/visualizzare, oppure converti in PDF per sfogliare qui dentro.</div>
+            </div>
+          `;
+        } else {
+          viewerHtml = `
+            <div class="fallback">
+              <strong>Link esterno</strong>
+              <div>Questo contenuto si apre in una nuova scheda.</div>
+            </div>
+          `;
+        }
+
+        const openLabel = item.type === "pdf" ? "Apri PDF" : item.type === "docx" ? "Apri/Scarica" : "Apri link";
+
+        page.innerHTML = `
+          <div class="page-inner">
+            <div class="page-head">
+              <div class="meta">
+                <span class="badge">${badge}</span>
+                <h2 class="doc-title">${title}</h2>
+                ${desc ? `<p class="doc-desc">${desc}</p>` : ""}
+              </div>
+              <a class="btn open" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${openLabel}</a>
+            </div>
+
+            <div class="viewer" role="region" aria-label="Anteprima documento">
+              ${viewerHtml}
+            </div>
+          </div>
+        `;
+
+        pageStack.appendChild(page);
+      });
+
+      counterEl.textContent = `${currentIndex + 1} / ${items.length}`;
+
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === items.length - 1;
+
+      // Update dots current
+      [...dotsEl.children].forEach((d, i) => d.setAttribute("aria-current", String(i === currentIndex)));
+    }
+
+    function goTo(i){
+      if(i < 0 || i >= items.length) return;
+      currentIndex = i;
+      render();
+    }
+    function next(){ goTo(currentIndex + 1); }
+    function prev(){ goTo(currentIndex - 1); }
+
+    prevBtn.addEventListener("click", prev);
+    nextBtn.addEventListener("click", next);
+
+    // Keyboard navigation
+    window.addEventListener("keydown", (e) => {
+      if(e.key === "ArrowRight") next();
+      if(e.key === "ArrowLeft") prev();
+    });
+
+    // Touch swipe for smartphone
+    let touchX = null;
+    let touchY = null;
+    book.addEventListener("touchstart", (e) => {
+      const t = e.changedTouches[0];
+      touchX = t.clientX; touchY = t.clientY;
+    }, {passive:true});
+
+    book.addEventListener("touchend", (e) => {
+      if(touchX === null || touchY === null) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - touchX;
+      const dy = t.clientY - touchY;
+
+      // swipe threshold
+      if(Math.abs(dx) > 45 && Math.abs(dy) < 60){
+        if(dx < 0) next();
+        else prev();
+      }
+      touchX = null; touchY = null;
+    }, {passive:true});
+
+    // Add local files (session only)
+    fileInput.addEventListener("change", () => {
+      const files = [...fileInput.files || []];
+      if(files.length === 0) return;
+
+      for(const f of files){
+        const url = URL.createObjectURL(f);
+        const name = f.name || "File";
+        const lower = name.toLowerCase();
+
+        let type = "link";
+        if(lower.endsWith(".pdf")) type = "pdf";
+        else if(lower.endsWith(".doc") || lower.endsWith(".docx")) type = "docx";
+
+        items.push({
+          title: name,
+          type,
+          url,
+          description: "Caricato dal dispositivo (valido solo finché la pagina resta aperta)."
+        });
+      }
+
+      currentIndex = items.length - 1;
+      fileInput.value = "";
+      render();
+    });
+
+    // Init
+    render();
+  </script>
+</body>
+</html>
